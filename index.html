@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>SIGAP-GA FINAL</title>
+<style>
+body{
+margin:0;
+background:#05070d;
+font-family:Arial;
+color:white;
+background-image:
+linear-gradient(rgba(0,234,255,0.08) 1px, transparent 1px),
+linear-gradient(90deg, rgba(0,234,255,0.08) 1px, transparent 1px);
+background-size:40px 40px;
+animation: gridMove 10s linear infinite;
+}
+@keyframes gridMove{
+0%{background-position:0 0,0 0;}
+100%{background-position:40px 40px,40px 40px;}
+}
+.header{
+padding:15px;
+border-bottom:2px solid #00eaff;
+color:#00eaff;
+text-align:center;
+font-size:20px;
+font-weight:bold;
+background:linear-gradient(90deg,#02040a,#0a1a2f,#02040a);
+box-shadow:0 0 15px #00eaff44;
+position:relative;
+overflow:hidden;
+}
+.header::after{
+content:'';
+position:absolute;
+bottom:0;
+left:-100%;
+width:100%;
+height:2px;
+background:#00eaff;
+animation:scanHeader 3s linear infinite;
+}
+@keyframes scanHeader{
+0%{left:-100%;}
+100%{left:100%;}
+}
+#statusLamp{
+position:absolute;
+top:15px;
+right:20px;
+width:15px;
+height:15px;
+border-radius:50%;
+box-shadow:0 0 10px currentColor, 0 0 20px currentColor;
+}
+
+#alertOverlay{
+position:fixed;
+top:0;
+left:0;
+width:100%;
+height:100%;
+pointer-events:none;
+background:radial-gradient(circle, transparent 60%, rgba(255,0,0,0.2));
+display:none;
+animation:blink 1s infinite;
+}
+@keyframes blink{
+0%,100%{opacity:0;}
+50%{opacity:1;}
+}
+
+.main{display:flex;}
+.menu{
+width:200px;
+border-right:2px solid #00eaff;
+padding:10px;
+}
+.menu button{
+width:100%;
+margin-bottom:10px;
+background:black;
+color:#00eaff;
+border:1px solid #00eaff;
+padding:8px;
+text-align:left;
+transition:0.2s;
+}
+.menu button:hover{
+background:#00eaff;
+color:black;
+box-shadow:0 0 10px #00eaff;
+}
+.menu button:active{transform:scale(0.95);}
+
+.content{flex:1;padding:15px;}
+
+.grid{
+display:grid;
+grid-template-columns:1fr 1fr 300px;
+gap:10px;
+}
+
+.panel{
+border:2px solid #00eaff;
+background:black;
+padding:8px;
+box-shadow:0 0 10px #00eaff33, inset 0 0 10px #00eaff22;
+transition:0.3s;
+animation: panelPulse 3s infinite;
+position:relative;
+}
+@keyframes panelPulse{
+0%{box-shadow:0 0 10px #00eaff33, inset 0 0 10px #00eaff22;}
+50%{box-shadow:0 0 20px #00eaff66, inset 0 0 15px #00eaff33;}
+100%{box-shadow:0 0 10px #00eaff33, inset 0 0 10px #00eaff22;}
+}
+.panel:hover{box-shadow:0 0 20px #00eaff88;}
+
+.title{color:#ffae00;font-size:15px;font-weight:bold;}
+canvas{width:100%;height:120px;}
+.graphRow{display:flex;align-items:center;}
+.scale{
+width:35px;
+font-size:10px;
+color:#00eaff;
+display:flex;
+flex-direction:column;
+justify-content:space-between;
+height:120px;
+text-align:right;
+margin-right:5px;
+}
+.label{
+font-size:10px;
+color:#00eaff;
+display:flex;
+justify-content:center;
+margin-top:5px;
+}
+.box{padding:10px;margin-top:10px;border-radius:5px;}
+.inlineBox{display:flex;justify-content:space-between;align-items:center;}
+.inlineBox input{width:60px;text-align:center;background:black;color:white;border:1px solid #00eaff;}
+.inlineBox select{background:black;color:#00eaff;border:1px solid #00eaff;}
+
+.eruption{border:2px solid orange;color:orange;}
+.rockfall{border:2px solid yellow;color:yellow;}
+.rsam{border:2px solid red;color:red;}
+
+.analysisBox{border:2px solid #00eaff;padding:20px;line-height:1.8;display:none;}
+.mapBox{width:100%;height:450px;border:2px solid #00eaff;object-fit:cover;position:relative;}
+.tooltip{
+position:absolute;
+background:#000c;
+color:white;
+padding:4px 6px;
+border-radius:4px;
+font-size:12px;
+pointer-events:none;
+display:none;
+z-index:10;
+}
+.jamRow{display:flex;justify-content:center;font-size:12px;color:#00eaff;gap:5px;margin-top:5px;}
+</style>
+</head>
+<body>
+<div id="alertOverlay"></div>
+<div class="header" id="headerText">
+<div id="statusLamp"></div>
+</div>
+
+<div class="main">
+<div class="menu">
+<button onclick="showPage('dash')">📊 Dashboard</button>
+<button onclick="showPage('analysis')">📈 Analysis</button>
+<button onclick="showPage('mapPage')">🗺️ Map</button>
+<button onclick="showPage('contactPage')">📞 Narahubung</button>
+</div>
+
+<div class="content">
+<div id="dash">
+<div class="grid">
+
+<div class="panel">
+<div class="title">SEISMIC STATION (Ground Vibration)</div>
+<div class="graphRow">
+<div class="scale">
+<span>50</span><span>25</span><span>0</span><span>-25</span><span>-50</span>
+</div>
+<canvas id="wave1"></canvas>
+</div>
+<div class="jamRow" id="time1"></div>
+</div>
+
+<div class="panel">
+<div class="title">INFRASOUND ARRAY (Air Pressure Waves)</div>
+<div class="graphRow">
+<div class="scale">
+<span>50</span><span>25</span><span>0</span><span>-25</span><span>-50</span>
+</div>
+<canvas id="wave2"></canvas>
+</div>
+<div class="jamRow" id="time2"></div>
+</div>
+
+<div class="panel">
+<div class="title">THERMAL & ACTIVITY SUMMARY</div>
+<div class="box eruption inlineBox"><span>TODAY'S ERUPTIONS :</span><input id="eruptionInput" value="10"></div>
+<div class="box rockfall inlineBox"><span>ROCKFALL EVENTS :</span><input id="rockfallInput" value="20"></div>
+<div class="box rsam inlineBox"><span>CURRENT RSAM :</span>
+<select id="rsamSelect">
+<option value="low">LOW 📉</option>
+<option value="high" selected>HIGH 📈</option>
+</select></div>
+<div class="box inlineBox" style="border:2px solid #00eaff;color:#00eaff;">
+<span>STATUS LEVEL :</span>
+<select onchange="setLevel(this.value)">
+<option value="1">LEVEL I</option>
+<option value="2" selected>LEVEL II</option>
+<option value="3">LEVEL III</option>
+</select>
+</div>
+<div class="jamRow" id="time3"></div>
+</div>
+
+<div class="panel" style="grid-column: span 2;">
+<div class="title">THERMAL ACTIVITY</div>
+<div class="graphRow">
+<div class="scale">
+<span>500</span><span>400</span><span>300</span><span>200</span><span>100</span>
+</div>
+<canvas id="thermal"></canvas>
+</div>
+<div class="jamRow" id="time4"></div>
+</div>
+
+</div>
+</div>
+
+<div id="analysis" class="analysisBox"></div>
+
+<div id="mapPage" style="display:none">
+
+<div class="mapBox" id="mapBox">
+    
+    <!-- 🗺️ MAP FULL -->
+    <img src="assets/map.jpeg" 
+    style="width:100%; height:100%; object-fit:contain; display:block;">
+
+
+    <!-- 🎯 OVERLAY (NYATU 100%) -->
+    <svg viewBox="0 0 1000 600" preserveAspectRatio="none"
+    style="position:absolute; top:0; left:0; width:100%; height:100%;">
+
+        <!-- 🌋 KAWAH -->
+        <circle cx="500" cy="260" r="6" fill="white"/>
+
+        <!-- 🔴 ZONA -->
+        <circle cx="500" cy="260" r="120" fill="red" opacity="0.25"/>
+        <circle cx="500" cy="260" r="200" fill="yellow" opacity="0.2"/>
+
+        <!-- 📡 RADAR -->
+        <circle cx="500" cy="260" r="150" fill="none" stroke="#00eaff" stroke-dasharray="5,5"/>
+        <line x1="500" y1="260" x2="650" y2="260" stroke="#00eaff" stroke-width="2">
+            <animateTransform attributeName="transform" type="rotate"
+            from="0 500 260" to="360 500 260" dur="3s" repeatCount="indefinite"/>
+        </line>
+
+        <!-- 📍 TITIK SESUAI NAMA DAERAH -->
+        <circle class="sensor" cx="430" cy="220" r="8"/> <!-- Tengger -->
+        <circle class="sensor" cx="350" cy="360" r="8"/> <!-- Kali Glidik -->
+        <circle class="sensor" cx="520" cy="360" r="8"/> <!-- Ranu Pane -->
+        <circle class="sensor" cx="680" cy="300" r="8"/> <!-- Lumajang -->
+        <circle class="sensor" cx="300" cy="260" r="8"/> <!-- Gunung Kepolo -->
+
+    </svg>
+
+    <!-- 📍 INFO KANAN -->
+    <div class="mapInfo">
+    📍 Gunung Semeru & Sekitarnya<br>
+    Jawa Timur, Indonesia
+    </div>
+
+</div>
+
+</div>
+
+<div id="contactPage" style="display:none" class="analysisBox">
+
+        <h2 style="color:#00eaff;">📞 Narahubung Resmi</h2>
+
+        <div style="line-height:1.8; margin-top:15px;">
+        <b>PVMBG (Pusat Vulkanologi)</b><br>
+        📞 (022) 7272606<br><br>
+
+        <b>BPBD Jawa Timur</b><br>
+        📞 (031) 8294020<br><br>
+
+        <b>Pos Semeru</b><br>
+        📍 Lumajang<br><br>
+
+        <b>Darurat Nasional</b><br>
+        📞 112
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+// GLOBAL VARIABLES
+let level=2, t=0;
+let sensors=document.querySelectorAll(".sensor");
+let sensorNames=["Kawah","Kalianget","Ranu Pane","Tengger","Malang"];
+let tooltip=document.getElementById("tooltip");
+
+// ALERT SOUNDS
+let alertInterval;
+let alertSound1 = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg'); // Level II
+let alertSound2 = new Audio('https://actions.google.com/sounds/v1/alarms/alarm_clock.ogg'); // Level III
+
+function playAlert(){
+    clearInterval(alertInterval);
+    if(level==1){ return; }
+    else if(level==2){
+        alertInterval=setInterval(()=>{
+            alertSound1.currentTime=0;
+            alertSound1.play().catch(()=>{});
+        },2000);
+    } else{
+        alertInterval=setInterval(()=>{
+            alertSound2.currentTime=0;
+            alertSound2.play().catch(()=>{});
+        },1000);
+    }
+}
+
+// SENSOR INTERACTION
+sensors.forEach((s,idx)=>{
+    s.addEventListener('mousemove', e=>{
+        tooltip.style.display='block';
+        tooltip.style.left=(e.offsetX+10)+'px';
+        tooltip.style.top=(e.offsetY+10)+'px';
+        tooltip.innerText=sensorNames[idx];
+    });
+    s.addEventListener('mouseleave', ()=>{tooltip.style.display='none';});
+});
+
+// SENSOR PULSE + COLOR
+function pulseSensors(){
+    sensors.forEach(s=>s.setAttribute('r',8+Math.sin(Date.now()/500)*4));
+}
+function updateSensorColors(level){
+    let color=level==3?'red':'lime';
+    sensors.forEach(s=>s.setAttribute('fill',color));
+}
+
+// HEADER & JAM
+function updateHeader(){
+    let now=new Date();
+    let jam=now.toLocaleTimeString('id-ID');
+    headerText.innerHTML=`SIGAP-GA | STATUS: ${getLevelName()} | ${jam} WIB <div id="statusLamp"></div>`;
+    setLampOverlay();
+    updateJamPanels();
+}
+function getLevelName(){return level==1?"LEVEL I (NORMAL)":level==2?"LEVEL II (WASPADA)":"LEVEL III (SIAGA)";}
+function setLampOverlay(){
+    let lamp=document.getElementById("statusLamp");
+    let overlay=document.getElementById("alertOverlay");
+    if(level==1){lamp.style.background="lime";overlay.style.display="none";}
+    else if(level==2){lamp.style.background="yellow";overlay.style.display="none";}
+    else{lamp.style.background="red";overlay.style.display="block";}
+}
+function setLevel(l){
+    level=parseInt(l);
+    updateAnalysis();
+    updateSensorColors(level);
+    setLampOverlay();
+    playAlert();
+}
+function showPage(p){
+    dash.style.display="none";
+    analysis.style.display="none";
+    mapPage.style.display="none";
+    contactPage.style.display="none"; // 🔥 TAMBAHAN
+
+    document.getElementById(p).style.display="block";
+}
+
+
+// ANALYSIS PANEL
+function updateAnalysis(){
+    let e=eruptionInput.value;
+    let r=rockfallInput.value;
+    let rs=rsamSelect.value;
+    let txt=`Analisis aktivitas Gunung Semeru menunjukkan ${e} kejadian erupsi dan ${r} kejadian guguran batuan.\n\nNilai RSAM berada pada kondisi ${rs.toUpperCase()}.\n\nStatus LEVEL: ${getLevelName()}.\n\nRekomendasi:\n• Jaga jarak aman 3-5 km dari kawah.\n• Waspada awan panas/guguran lava.\n• Tingkatkan kesiapsiagaan BPBD dan masyarakat.`;
+    analysis.innerText=txt;
+}
+
+// JAM PANEL
+function updateJamPanels(){
+    let now=new Date();
+    let timeStr=now.toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+    [time1,time2,time3,time4].forEach(el=>el.innerText=timeStr);
+}
+
+// GRAFIK
+function drawSeismic(){
+    let c=wave1, ctx=c.getContext("2d");
+    c.width=c.offsetWidth; c.height=120; ctx.clearRect(0,0,c.width,c.height);
+    let e=parseInt(eruptionInput.value), r=parseInt(rockfallInput.value);
+    ctx.beginPath();
+    for(let x=0;x<c.width;x++){
+        let spike=(Math.random()*e)-(Math.random()*r);
+        let y=60+Math.sin((x+t)/10)*5+spike;
+        ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle="lime";ctx.stroke();
+}
+function drawInfra(){
+    let c=wave2, ctx=c.getContext("2d");
+    c.width=c.offsetWidth;c.height=120;ctx.clearRect(0,0,c.width,c.height);
+    let rs=rsamSelect.value=="high"?15:5;
+    ctx.beginPath();
+    for(let x=0;x<c.width;x++){
+        let y=60+Math.sin((x+t)/25)*rs;
+        ctx.lineTo(x,y);
+    }
+    ctx.strokeStyle="cyan";ctx.stroke();
+}
+function thermalDraw(){
+    let ctx=thermal.getContext("2d");
+    thermal.width=thermal.offsetWidth; thermal.height=120;
+    ctx.clearRect(0,0,thermal.width,thermal.height);
+    let e=parseInt(eruptionInput.value);
+    for(let i=1;i<=3;i++){
+        ctx.beginPath();
+        for(let x=0;x<thermal.width;x++){
+            let y=80-Math.sin((x+t)/30+i)*10*i*(e/5);
+            ctx.lineTo(x,y);
+        }
+        ctx.strokeStyle=["red","orange","yellow"][i-1];
+        ctx.stroke();
+    }
+}
+
+// 🔥 AUTO STATUS DARI DATA
+function autoUpdateStatus(){
+    let e = parseInt(eruptionInput.value);
+
+    let levelBaru = 1;
+    let radius = 2;
+
+    if(e < 5){
+        levelBaru = 1;
+        radius = 2;
+    } 
+    else if(e < 15){
+        levelBaru = 2;
+        radius = 4;
+    } 
+    else{
+        levelBaru = 3;
+        radius = 6;
+    }
+
+    level = levelBaru;
+
+    // update RSAM otomatis
+    rsamSelect.value = (level==1) ? "low" : "high";
+
+    // update zona map
+    let zona = document.querySelectorAll("svg circle");
+    if(zona.length >= 3){
+        zona[1].setAttribute("r", radius * 20);
+        zona[2].setAttribute("r", radius * 35);
+    }
+
+    updateSensorZoneColors();
+}
+
+// 🎯 SENSOR SESUAI JARAK KE KAWAH
+function updateSensorZoneColors(){
+    let zona = document.querySelectorAll("svg circle");
+    if(zona.length < 3) return;
+
+    let rBahaya = zona[1].getAttribute("r");
+    let rWaspada = zona[2].getAttribute("r");
+
+    sensors.forEach(s=>{
+        let x = s.cx.baseVal.value;
+        let y = s.cy.baseVal.value;
+
+        let dx = x - 500;
+        let dy = y - 260;
+        let dist = Math.sqrt(dx*dx + dy*dy);
+
+        if(dist < rBahaya){
+            s.setAttribute("fill","red");
+        } else if(dist < rWaspada){
+            s.setAttribute("fill","yellow");
+        } else{
+            s.setAttribute("fill","lime");
+        }
+    });
+}
+
+// INTERVAL UPDATE
+setInterval(()=>{
+    autoUpdateStatus();
+    t+=2;
+    drawSeismic();
+    drawInfra();
+    thermalDraw();
+    updateAnalysis();
+    updateHeader();
+    pulseSensors();
+},200);
+
+// 🔥 POPUP SENSOR
+let popup=document.getElementById("sensorPopup");
+
+let sensorData=[
+"📍 Kalianget\nStatus: Aktif\nGetaran: Normal",
+"📍 Ranu Pane\nStatus: Waspada\nGetaran: Tinggi",
+"📍 Tengger\nStatus: Normal",
+"📍 Malang\nStatus: Aman"
+];
+
+sensors.forEach((s,idx)=>{
+    s.addEventListener("click",(e)=>{
+        popup.style.display="block";
+        popup.style.left=(e.pageX+10)+"px";
+        popup.style.top=(e.pageY+10)+"px";
+        popup.innerText=sensorData[idx];
+    });
+});
+
+document.addEventListener("click",(e)=>{
+    if(!e.target.classList.contains("sensor")){
+        popup.style.display="none";
+    }
+});
+
+// INITIAL
+setLevel(level);
+</script>
+</body>
+</html>
